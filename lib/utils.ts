@@ -4,7 +4,8 @@ export function toFloat(v: unknown): number | null {
   if (v === null || v === undefined) return null;
   const n =
     typeof v === "string" ? parseFloat(v.replace(",", ".")) : Number(v);
-  return isNaN(n) ? null : n;
+  // Los valores nuevos llegan como float32 (p. ej. 59.52000045776367): se redondean a 2 decimales
+  return isNaN(n) ? null : Math.round(n * 100) / 100;
 }
 
 export function calcStats(

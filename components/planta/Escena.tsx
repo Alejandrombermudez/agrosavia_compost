@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Edges, Grid, Html, Line, OrbitControls, Sky, useGLTF } from "@react-three/drei";
+import { Html, Line, OrbitControls, Sky, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { Line2, LineSegments2 } from "three-stdlib";
@@ -23,9 +23,9 @@ const MODELO = "/models/bodega.glb";
 useGLTF.preload(MODELO);
 
 // Vistas de infraestructura
-export type Modo = "sin" | "parcial" | "completa";
+// El esquema de sensores y conexiones vive ahora en su propia página (/sistema)
+export type Modo = "parcial" | "completa";
 export const MODOS: { id: Modo; nombre: string }[] = [
-  { id: "sin", nombre: "Sin infraestructura" },
   { id: "parcial", nombre: "Infraestructura parcial" },
   { id: "completa", nombre: "Infraestructura completa" },
 ];
@@ -53,9 +53,8 @@ interface Props {
 }
 
 export default function Escena({ pilas, hora, seleccion, onSelect, modo, guiada, onPasoGuiado, onFinGuiado }: Props) {
-  const infra = modo !== "sin";
-  // Con infraestructura el sol sigue la hora; sin infraestructura la luz es fija de día
-  const h = infra ? hora : 11;
+  // El sol sigue la hora simulada
+  const h = hora;
   const elev = Math.sin(((h - 6) / 12) * Math.PI);
   const sol = useMemo(() => {
     const az = ((h - 6) / 12) * Math.PI;
@@ -66,11 +65,7 @@ export default function Escena({ pilas, hora, seleccion, onSelect, modo, guiada,
 
   return (
     <>
-      {infra ? (
-        <Sky sunPosition={sol} turbidity={6} rayleigh={1.5} mieCoefficient={0.004} />
-      ) : (
-        <color attach="background" args={["#eef2f6"]} />
-      )}
+      <Sky sunPosition={sol} turbidity={6} rayleigh={1.5} mieCoefficient={0.004} />
       <Ambiente intensidad={0.3 + 0.5 * dia} />
       <hemisphereLight args={["#dbeafe", "#4d3b22", 0.35 + 0.55 * dia]} />
       <directionalLight
@@ -85,12 +80,11 @@ export default function Escena({ pilas, hora, seleccion, onSelect, modo, guiada,
         shadow-camera-bottom={-25}
         shadow-camera-far={120}
       />
-      {infra &&
-        [-6, -14, -22].map((z) => (
-          <pointLight key={z} position={[0, 3, z]} intensity={16 * noche + 2} distance={16} decay={1.6} color="#fff3d6" />
-        ))}
+      {[-6, -14, -22].map((z) => (
+        <pointLight key={z} position={[0, 3, z]} intensity={16 * noche + 2} distance={16} decay={1.6} color="#fff3d6" />
+      ))}
 
-      {infra ? <Bodega modo={modo} /> : <PisoLimpio />}
+      <Bodega modo={modo} />
 
       {pilas.map((p, i) => (
         <Pila
@@ -98,7 +92,6 @@ export default function Escena({ pilas, hora, seleccion, onSelect, modo, guiada,
           p={p}
           i={i}
           hora={hora}
-          infra={infra}
           conTecho={modo === "completa"}
           seleccionada={seleccion === p.id}
           atenuada={seleccion !== null && seleccion !== p.id}
@@ -181,41 +174,6 @@ function Bodega({ modo }: { modo: Modo }) {
   return <primitive object={scene} />;
 }
 
-/** Vista sin infraestructura: piso claro con cuadrícula y el contorno de la bodega. */
-function PisoLimpio() {
-  const contorno = useMemo<[number, number, number][]>(
-    () => [
-      [-7.6, 0.02, 0],
-      [7.6, 0.02, 0],
-      [7.6, 0.02, -30],
-      [-7.6, 0.02, -30],
-      [-7.6, 0.02, 0],
-    ],
-    []
-  );
-  return (
-    <>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0, -14]} receiveShadow>
-        <planeGeometry args={[60, 70]} />
-        <meshStandardMaterial color="#f8fafc" roughness={1} />
-      </mesh>
-      <Grid
-        position={[0, 0.005, -14]}
-        args={[60, 70]}
-        cellSize={1}
-        cellThickness={0.6}
-        cellColor="#d6dde6"
-        sectionSize={5}
-        sectionThickness={1}
-        sectionColor="#b4c0cf"
-        fadeDistance={60}
-        fadeStrength={1.5}
-      />
-      <Line points={contorno} color="#94a3b8" lineWidth={1.5} dashed dashSize={0.6} gapSize={0.4} />
-    </>
-  );
-}
-
 /** Hilera de compost: sección trapezoidal con bordes redondeados (compartida por todas las pilas). */
 let geoPila: THREE.ExtrudeGeometry | null = null;
 function geometriaPila() {
@@ -253,7 +211,6 @@ function Pila({
   p,
   i,
   hora,
-  infra,
   conTecho,
   seleccionada,
   atenuada,
@@ -263,7 +220,6 @@ function Pila({
   p: PilaResumen;
   i: number;
   hora: number;
-  infra: boolean;
   conTecho: boolean;
   seleccionada: boolean;
   /** Hay otra pila seleccionada: esta pasa a gris y sin información. */
@@ -277,7 +233,7 @@ function Pila({
   const color = atenuada ? "#94a3b8" : colorTemp(lect.medio);
   const [hover, setHover] = useState(false);
   const led = useRef<THREE.MeshStandardMaterial>(null);
-  const transparente = seleccionada || !infra;
+  const transparente = seleccionada;
 
   useFrame(({ clock }) => {
     if (!led.current) return;
@@ -308,27 +264,16 @@ function Pila({
           document.body.style.cursor = "auto";
         }}
       >
-        {infra ? (
-          <meshStandardMaterial
-            map={getTexturas().compost}
-            color={atenuada ? "#a8a29e" : esActiva(p.estado) ? "#6b4a2f" : "#5d544c"}
-            roughness={1}
-            emissive={color}
-            emissiveIntensity={!atenuada && (hover || seleccionada) ? 0.25 : 0}
-            transparent={seleccionada}
-            opacity={seleccionada ? 0.3 : 1}
-            depthWrite={!seleccionada}
-          />
-        ) : (
-          <meshStandardMaterial
-            color={color}
-            roughness={0.35}
-            transparent
-            opacity={seleccionada ? 0.3 : atenuada ? 0.22 : hover ? 0.6 : 0.45}
-            depthWrite={false}
-          />
-        )}
-        {!infra && <Edges color={color} threshold={25} />}
+        <meshStandardMaterial
+          map={getTexturas().compost}
+          color={atenuada ? "#a8a29e" : esActiva(p.estado) ? "#6b4a2f" : "#5d544c"}
+          roughness={1}
+          emissive={color}
+          emissiveIntensity={!atenuada && (hover || seleccionada) ? 0.25 : 0}
+          transparent={seleccionada}
+          opacity={seleccionada ? 0.3 : 1}
+          depthWrite={!seleccionada}
+        />
       </mesh>
 
       {/* Base de color según la temperatura del núcleo */}

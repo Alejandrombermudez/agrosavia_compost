@@ -33,7 +33,7 @@ export default function PanelSistema({ pilas, activasTotal, hora, onSelect }: Pr
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <Kpi titulo="Pilas monitoreadas" valor={`${n}`} nota={`de ${activasTotal} activas`} />
+        <Kpi titulo="Pilas monitoreadas" valor={`${n}`} nota={`de ${activasTotal} en operación`} />
         <Kpi titulo="Sensores en línea" valor={`${sensores}/${sensores}`} nota="3 por bastón" color="text-agro-green" />
         <Kpi titulo="Batería promedio" valor={`${batProm} %`} nota="panel solar + litio" />
         <Kpi titulo="Núcleo promedio" valor={`${promedio.toFixed(1)} °C`} nota="sensor medio" color="" style={{ color: colorTemp(promedio) }} />

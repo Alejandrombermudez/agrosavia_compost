@@ -49,12 +49,27 @@ export function esActiva(estado: string | null | undefined) {
   return /^activ/i.test(estado ?? "");
 }
 
-/** Pilas que caben en la planta: activas primero, las de registro más reciente, y en orden de nombre. */
+/** Días sin registro manual tras los cuales una pila marcada "activa" ya no se cuenta en operación. */
+export const DIAS_SIN_REGISTRO = 30;
+
+/**
+ * Pila en operación: marcada como activa en la base de datos y con un registro
+ * en los últimos DIAS_SIN_REGISTRO días. Muchas pilas viejas nunca se pasaron a
+ * "Finalizado", así que el estado por sí solo infla el conteo.
+ */
+export function enOperacion(p: PilaResumen, hoy = new Date()) {
+  if (!esActiva(p.estado) || !p.ultimo?.Fecha) return false;
+  const ultima = new Date(`${p.ultimo.Fecha}T00:00:00`);
+  if (isNaN(ultima.getTime())) return false;
+  return (hoy.getTime() - ultima.getTime()) / 86_400_000 <= DIAS_SIN_REGISTRO;
+}
+
+/** Pilas que caben en la planta: en operación primero, las de registro más reciente, y en orden de nombre. */
 export function ordenarPilas(pilas: PilaResumen[]) {
   return [...pilas]
     .sort(
       (a, b) =>
-        Number(esActiva(b.estado)) - Number(esActiva(a.estado)) ||
+        Number(enOperacion(b)) - Number(enOperacion(a)) ||
         (b.ultimo?.Fecha ?? "").localeCompare(a.ultimo?.Fecha ?? "")
     )
     .slice(0, CAPACIDAD)

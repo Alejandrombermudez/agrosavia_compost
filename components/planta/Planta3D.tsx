@@ -8,7 +8,7 @@ import Escena, { CAMARA_INICIAL, MODOS, type Modo } from "./Escena";
 import PanelPila from "./PanelPila";
 import PanelSistema from "./PanelSistema";
 import { PASOS } from "./RecorridoGuiado";
-import { esActiva, fmtHora, ordenarPilas, type PilaResumen } from "@/lib/planta";
+import { enOperacion, fmtHora, ordenarPilas, type PilaResumen } from "@/lib/planta";
 
 export default function Planta3D() {
   const [todas, setTodas] = useState<PilaResumen[]>([]);
@@ -44,7 +44,7 @@ export default function Planta3D() {
   }, [reproducir]);
 
   const pilas = useMemo(() => ordenarPilas(todas), [todas]);
-  const activas = todas.filter((p) => esActiva(p.estado)).length;
+  const activas = todas.filter((p) => enOperacion(p)).length;
   const pila = pilas.find((p) => p.id === seleccion) ?? null;
 
   return (
@@ -60,8 +60,14 @@ export default function Planta3D() {
             <p className="truncate text-xs text-blue-200">Agrosavia — pilas de compostaje</p>
           </div>
           <Link
+            href="/sistema"
+            className="ml-auto whitespace-nowrap rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-white/25"
+          >
+            Sistema en operación
+          </Link>
+          <Link
             href="/"
-            className="ml-auto whitespace-nowrap rounded-full bg-agro-green px-3 py-1.5 text-xs font-semibold hover:bg-agro-green-dark"
+            className="whitespace-nowrap rounded-full bg-agro-green px-3 py-1.5 text-xs font-semibold hover:bg-agro-green-dark"
           >
             Panel de datos
           </Link>

@@ -1,6 +1,7 @@
 "use client";
 
 import type { Pila } from "@/types";
+import { esActiva } from "@/lib/planta";
 
 interface Props {
   meta: Pila;
@@ -13,7 +14,9 @@ const estadoBadge: Record<string, string> = {
 };
 
 export default function PilaInfo({ meta, totalRegistros }: Props) {
-  const badge = estadoBadge[meta.estado ?? ""] ?? "bg-blue-100 text-blue-700 ring-1 ring-blue-300";
+  // "activa" y "Activo" conviven en la base de datos: ambos llevan la insignia verde
+  const clave = esActiva(meta.estado) ? "Activo" : meta.estado ?? "";
+  const badge = estadoBadge[clave] ?? "bg-blue-100 text-blue-700 ring-1 ring-blue-300";
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
